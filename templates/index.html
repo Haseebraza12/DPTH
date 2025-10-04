@@ -1,147 +1,1837 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
-    <title>Urban Heat & Greenspace Simulator</title>
-    <meta charset="utf-8" />
+    <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Urban Heat & Greenspace Simulator - Enhanced</title>
     
-    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin=""/>
-    
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet.draw/1.0.4/leaflet.draw.css" />
-    
+    <!-- Enhanced CSS with modern design system -->
     <style>
-        body { font-family: sans-serif; margin: 0; padding: 0; }
-        #map { height: 100vh; }
-        .info-panel {
-            position: absolute;
-            top: 10px;
-            right: 10px;
-            z-index: 1000;
-            background: rgba(255, 255, 255, 0.85);
-            padding: 15px;
-            border-radius: 5px;
-            max-width: 300px;
-            box-shadow: 0 0 15px rgba(0,0,0,0.2);
+        /* CSS Variables for Design System */
+        :root {
+            --primary-color: #2563eb;
+            --primary-dark: #1d4ed8;
+            --secondary-color: #059669;
+            --accent-color: #f59e0b;
+            --danger-color: #dc2626;
+            --warning-color: #d97706;
+            --success-color: #16a34a;
+            
+            --bg-primary: #ffffff;
+            --bg-secondary: #f8fafc;
+            --bg-dark: #1e293b;
+            --bg-card: #ffffff;
+            --bg-overlay: rgba(0, 0, 0, 0.8);
+            
+            --text-primary: #1e293b;
+            --text-secondary: #64748b;
+            --text-muted: #94a3b8;
+            --text-white: #ffffff;
+            
+            --border-color: #e2e8f0;
+            --border-hover: #cbd5e1;
+            
+            --shadow-sm: 0 1px 2px 0 rgb(0 0 0 / 0.05);
+            --shadow-md: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
+            --shadow-lg: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);
+            --shadow-xl: 0 20px 25px -5px rgb(0 0 0 / 0.1), 0 8px 10px -6px rgb(0 0 0 / 0.1);
+            
+            --radius-sm: 0.375rem;
+            --radius-md: 0.5rem;
+            --radius-lg: 0.75rem;
+            --radius-xl: 1rem;
+            
+            --font-mono: 'SF Mono', Monaco, 'Cascadia Code', 'Roboto Mono', Consolas, 'Courier New', monospace;
         }
-        .info-panel h3 { margin: 0 0 10px; }
-        .loader {
-            border: 4px solid #f3f3f3;
-            border-top: 4px solid #3498db;
-            border-radius: 50%;
+        
+        /* Reset and Base Styles */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Oxygen', 'Ubuntu', 'Cantarell', sans-serif;
+            line-height: 1.6;
+            color: var(--text-primary);
+            background-color: var(--bg-secondary);
+            overflow-x: hidden;
+        }
+        
+        /* Header */
+        .header {
+            background: linear-gradient(135deg, var(--primary-color) 0%, var(--primary-dark) 100%);
+            color: var(--text-white);
+            padding: 1rem 2rem;
+            box-shadow: var(--shadow-lg);
+            position: relative;
+            z-index: 1000;
+        }
+        
+        .header-content {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+        
+        .title {
+            font-size: 1.5rem;
+            font-weight: 700;
+            margin: 0;
+        }
+        
+        .subtitle {
+            font-size: 0.875rem;
+            opacity: 0.9;
+            margin: 0.25rem 0 0 0;
+        }
+        
+        .header-stats {
+            display: flex;
+            gap: 2rem;
+            align-items: center;
+        }
+        
+        .stat-item {
+            text-align: center;
+        }
+        
+        .stat-value {
+            font-size: 1.25rem;
+            font-weight: 700;
+            display: block;
+        }
+        
+        .stat-label {
+            font-size: 0.75rem;
+            opacity: 0.8;
+        }
+        
+        /* Main Layout */
+        .main-container {
+            display: flex;
+            height: calc(100vh - 80px);
+            max-width: 1400px;
+            margin: 0 auto;
+            gap: 1rem;
+            padding: 1rem;
+        }
+        
+        .sidebar {
+            width: 380px;
+            background: var(--bg-card);
+            border-radius: var(--radius-lg);
+            box-shadow: var(--shadow-md);
+            overflow-y: auto;
+            max-height: 100%;
+        }
+        
+        .map-container {
+            flex: 1;
+            position: relative;
+            border-radius: var(--radius-lg);
+            overflow: hidden;
+            box-shadow: var(--shadow-lg);
+        }
+        
+        #map {
+            width: 100%;
+            height: 100%;
+            border-radius: var(--radius-lg);
+        }
+        
+        /* Sidebar Sections */
+        .sidebar-section {
+            padding: 1.5rem;
+            border-bottom: 1px solid var(--border-color);
+        }
+        
+        .sidebar-section:last-child {
+            border-bottom: none;
+        }
+        
+        .section-title {
+            font-size: 1.125rem;
+            font-weight: 600;
+            margin-bottom: 1rem;
+            color: var(--text-primary);
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+        
+        .section-icon {
+            font-size: 1.25rem;
+        }
+        
+        /* Controls */
+        .controls-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 0.75rem;
+            margin-bottom: 1rem;
+        }
+        
+        .control-group {
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .control-label {
+            font-size: 0.875rem;
+            font-weight: 500;
+            margin-bottom: 0.5rem;
+            color: var(--text-secondary);
+        }
+        
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+            padding: 0.75rem 1rem;
+            border: none;
+            border-radius: var(--radius-md);
+            font-size: 0.875rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            text-decoration: none;
+            white-space: nowrap;
+            min-height: 44px;
+        }
+        
+        .btn-primary {
+            background: var(--primary-color);
+            color: var(--text-white);
+        }
+        
+        .btn-primary:hover {
+            background: var(--primary-dark);
+            transform: translateY(-1px);
+            box-shadow: var(--shadow-md);
+        }
+        
+        .btn-secondary {
+            background: var(--bg-secondary);
+            color: var(--text-primary);
+            border: 1px solid var(--border-color);
+        }
+        
+        .btn-secondary:hover {
+            background: var(--border-color);
+            border-color: var(--border-hover);
+        }
+        
+        .btn-success {
+            background: var(--success-color);
+            color: var(--text-white);
+        }
+        
+        .btn-success:hover {
+            background: var(--secondary-color);
+        }
+        
+        .btn-warning {
+            background: var(--warning-color);
+            color: var(--text-white);
+        }
+        
+        .btn-danger {
+            background: var(--danger-color);
+            color: var(--text-white);
+        }
+        
+        .btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none !important;
+        }
+        
+        .btn-full {
+            width: 100%;
+        }
+        
+        /* Select Dropdown */
+        .select-wrapper {
+            position: relative;
+        }
+        
+        .select {
+            width: 100%;
+            padding: 0.75rem;
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-md);
+            background: var(--bg-primary);
+            font-size: 0.875rem;
+            cursor: pointer;
+            appearance: none;
+            background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 20 20'%3e%3cpath stroke='%236b7280' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.5' d='m6 8 4 4 4-4'/%3e%3c/svg%3e");
+            background-position: right 0.5rem center;
+            background-repeat: no-repeat;
+            background-size: 1.5em 1.5em;
+            padding-right: 2.5rem;
+        }
+        
+        .select:focus {
+            outline: none;
+            border-color: var(--primary-color);
+            box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+        }
+        
+        /* Data Layers Panel */
+        .layer-controls {
+            display: flex;
+            flex-direction: column;
+            gap: 0.75rem;
+        }
+        
+        .layer-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0.75rem;
+            background: var(--bg-secondary);
+            border-radius: var(--radius-md);
+            border: 1px solid var(--border-color);
+            transition: all 0.2s ease;
+        }
+        
+        .layer-item:hover {
+            border-color: var(--border-hover);
+            background: var(--bg-primary);
+        }
+        
+        .layer-item.active {
+            border-color: var(--primary-color);
+            background: rgba(37, 99, 235, 0.05);
+        }
+        
+        .layer-info {
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .layer-name {
+            font-weight: 500;
+            font-size: 0.875rem;
+            color: var(--text-primary);
+        }
+        
+        .layer-desc {
+            font-size: 0.75rem;
+            color: var(--text-muted);
+            margin-top: 0.125rem;
+        }
+        
+        .layer-toggle {
+            position: relative;
+            width: 44px;
+            height: 24px;
+            background: var(--border-color);
+            border-radius: 12px;
+            cursor: pointer;
+            transition: background-color 0.2s ease;
+        }
+        
+        .layer-toggle.active {
+            background: var(--primary-color);
+        }
+        
+        .layer-toggle::after {
+            content: '';
+            position: absolute;
             width: 20px;
             height: 20px;
-            animation: spin 2s linear infinite;
-            display: none; /* Hidden by default */
+            background: white;
+            border-radius: 50%;
+            top: 2px;
+            left: 2px;
+            transition: transform 0.2s ease;
+            box-shadow: var(--shadow-sm);
         }
+        
+        .layer-toggle.active::after {
+            transform: translateX(20px);
+        }
+        
+        /* Legend */
+        .legend {
+            background: var(--bg-card);
+            border-radius: var(--radius-md);
+            padding: 1rem;
+            margin-top: 1rem;
+            border: 1px solid var(--border-color);
+        }
+        
+        .legend-title {
+            font-weight: 600;
+            font-size: 0.875rem;
+            margin-bottom: 0.75rem;
+            color: var(--text-primary);
+        }
+        
+        .legend-items {
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+        
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            font-size: 0.75rem;
+        }
+        
+        .legend-color {
+            width: 16px;
+            height: 16px;
+            border-radius: var(--radius-sm);
+            border: 1px solid var(--border-color);
+        }
+        
+        /* Simulation Results Modal */
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: var(--bg-overlay);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 2000;
+            backdrop-filter: blur(4px);
+        }
+        
+        .modal-overlay.active {
+            display: flex;
+        }
+        
+        .modal {
+            background: var(--bg-card);
+            border-radius: var(--radius-xl);
+            max-width: 600px;
+            width: 90%;
+            max-height: 80vh;
+            overflow-y: auto;
+            box-shadow: var(--shadow-xl);
+            animation: modalSlideIn 0.3s ease;
+        }
+        
+        @keyframes modalSlideIn {
+            from {
+                opacity: 0;
+                transform: translateY(-20px) scale(0.95);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0) scale(1);
+            }
+        }
+        
+        .modal-header {
+            padding: 1.5rem;
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .modal-title {
+            font-size: 1.25rem;
+            font-weight: 700;
+            color: var(--text-primary);
+            margin: 0;
+        }
+        
+        .modal-close {
+            background: none;
+            border: none;
+            font-size: 1.5rem;
+            cursor: pointer;
+            color: var(--text-muted);
+            padding: 0.25rem;
+            border-radius: var(--radius-md);
+            transition: all 0.2s ease;
+        }
+        
+        .modal-close:hover {
+            color: var(--text-primary);
+            background: var(--bg-secondary);
+        }
+        
+        .modal-content {
+            padding: 1.5rem;
+        }
+        
+        /* Results Grid */
+        .results-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+        }
+        
+        .result-card {
+            background: var(--bg-secondary);
+            border-radius: var(--radius-md);
+            padding: 1rem;
+            text-align: center;
+            border: 1px solid var(--border-color);
+        }
+        
+        .result-value {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: var(--primary-color);
+            display: block;
+            margin-bottom: 0.25rem;
+        }
+        
+        .result-label {
+            font-size: 0.75rem;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.025em;
+        }
+        
+        .result-description {
+            margin-top: 0.5rem;
+            font-size: 0.875rem;
+            color: var(--text-secondary);
+        }
+        
+        /* Benefits Section */
+        .benefits-section {
+            margin-top: 1.5rem;
+            padding-top: 1.5rem;
+            border-top: 1px solid var(--border-color);
+        }
+        
+        .benefits-title {
+            font-size: 1rem;
+            font-weight: 600;
+            margin-bottom: 1rem;
+            color: var(--text-primary);
+        }
+        
+        .benefit-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0.75rem 0;
+            border-bottom: 1px solid var(--border-color);
+        }
+        
+        .benefit-item:last-child {
+            border-bottom: none;
+        }
+        
+        .benefit-label {
+            font-size: 0.875rem;
+            color: var(--text-secondary);
+        }
+        
+        .benefit-value {
+            font-weight: 600;
+            color: var(--success-color);
+        }
+        
+        /* Loading States */
+        .loading {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            color: var(--text-muted);
+        }
+        
+        .spinner {
+            width: 16px;
+            height: 16px;
+            border: 2px solid var(--border-color);
+            border-top: 2px solid var(--primary-color);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+        
         @keyframes spin {
-            0% { transform: rotate(0deg); }
-            100% { transform: rotate(360deg); }
+            to {
+                transform: rotate(360deg);
+            }
+        }
+        
+        /* Status Messages */
+        .status-message {
+            padding: 0.75rem 1rem;
+            border-radius: var(--radius-md);
+            font-size: 0.875rem;
+            margin-bottom: 1rem;
+            border: 1px solid;
+        }
+        
+        .status-success {
+            background: rgba(22, 163, 74, 0.1);
+            border-color: var(--success-color);
+            color: var(--success-color);
+        }
+        
+        .status-warning {
+            background: rgba(217, 119, 6, 0.1);
+            border-color: var(--warning-color);
+            color: var(--warning-color);
+        }
+        
+        .status-error {
+            background: rgba(220, 38, 38, 0.1);
+            border-color: var(--danger-color);
+            color: var(--danger-color);
+        }
+        
+        .status-info {
+            background: rgba(37, 99, 235, 0.1);
+            border-color: var(--primary-color);
+            color: var(--primary-color);
+        }
+        
+        /* Map Controls */
+        .map-controls {
+            position: absolute;
+            top: 1rem;
+            right: 1rem;
+            z-index: 1000;
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+        
+        .map-control-btn {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-md);
+            padding: 0.75rem;
+            cursor: pointer;
+            box-shadow: var(--shadow-md);
+            transition: all 0.2s ease;
+            color: var(--text-primary);
+        }
+        
+        .map-control-btn:hover {
+            background: var(--bg-secondary);
+            transform: translateY(-1px);
+        }
+        
+        .map-control-btn.active {
+            background: var(--primary-color);
+            color: var(--text-white);
+            border-color: var(--primary-color);
+        }
+        
+        /* Drawing Mode Indicator */
+        .drawing-indicator {
+            position: absolute;
+            top: 1rem;
+            left: 1rem;
+            background: var(--warning-color);
+            color: var(--text-white);
+            padding: 0.75rem 1rem;
+            border-radius: var(--radius-md);
+            font-weight: 500;
+            box-shadow: var(--shadow-md);
+            z-index: 1000;
+            display: none;
+            animation: pulse 2s infinite;
+        }
+        
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.7; }
+        }
+        
+        .drawing-indicator.active {
+            display: block;
+        }
+        
+        /* Responsive Design */
+        @media (max-width: 1200px) {
+            .main-container {
+                flex-direction: column;
+                height: auto;
+            }
+            
+            .sidebar {
+                width: 100%;
+                order: 1;
+            }
+            
+            .map-container {
+                height: 60vh;
+                order: 0;
+            }
+            
+            .header-stats {
+                display: none;
+            }
+        }
+        
+        @media (max-width: 768px) {
+            .header {
+                padding: 1rem;
+            }
+            
+            .header-content {
+                flex-direction: column;
+                align-items: flex-start;
+                gap: 0.5rem;
+            }
+            
+            .title {
+                font-size: 1.25rem;
+            }
+            
+            .subtitle {
+                font-size: 0.75rem;
+            }
+            
+            .main-container {
+                padding: 0.5rem;
+                gap: 0.5rem;
+            }
+            
+            .sidebar-section {
+                padding: 1rem;
+            }
+            
+            .controls-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .results-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .modal {
+                width: 95%;
+                margin: 1rem;
+            }
+        }
+        
+        /* Print Styles */
+        @media print {
+            .sidebar {
+                display: none;
+            }
+            
+            .map-container {
+                width: 100%;
+                height: 80vh;
+            }
+            
+            .modal-overlay {
+                display: none !important;
+            }
+        }
+        
+        /* Dark Mode Support */
+        @media (prefers-color-scheme: dark) {
+            :root {
+                --bg-primary: #1e293b;
+                --bg-secondary: #0f172a;
+                --bg-card: #1e293b;
+                --bg-overlay: rgba(0, 0, 0, 0.9);
+                
+                --text-primary: #f1f5f9;
+                --text-secondary: #cbd5e1;
+                --text-muted: #64748b;
+                
+                --border-color: #334155;
+                --border-hover: #475569;
+            }
+            
+            body {
+                background-color: var(--bg-secondary);
+            }
+        }
+        
+        /* Accessibility Improvements */
+        .btn:focus,
+        .select:focus,
+        .layer-toggle:focus {
+            outline: 2px solid var(--primary-color);
+            outline-offset: 2px;
+        }
+        
+        /* Reduced Motion */
+        @media (prefers-reduced-motion: reduce) {
+            *, *::before, *::after {
+                animation-duration: 0.01ms !important;
+                animation-iteration-count: 1 !important;
+                transition-duration: 0.01ms !important;
+            }
         }
     </style>
+    
+    <!-- Leaflet CSS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" 
+          integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" 
+          crossorigin=""/>
+    
+    <!-- Leaflet Draw CSS -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet.draw/1.0.4/leaflet.draw.css"/>
 </head>
 <body>
+    <!-- Header -->
+    <header class="header">
+        <div class="header-content">
+            <div>
+                <h1 class="title">🌡️ Urban Heat & Greenspace Simulator</h1>
+                <p class="subtitle">Enhanced with NASA Satellite Data & Research-Based Algorithms</p>
+            </div>
+            <div class="header-stats">
+                <div class="stat-item">
+                    <span class="stat-value" id="current-temp">--°C</span>
+                    <span class="stat-label">Avg Temperature</span>
+                </div>
+                <div class="stat-item">
+                    <span class="stat-value" id="population-count">11.1M</span>
+                    <span class="stat-label">Population</span>
+                </div>
+                <div class="stat-item">
+                    <span class="stat-value" id="data-points">--</span>
+                    <span class="stat-label">Data Points</span>
+                </div>
+            </div>
+        </div>
+    </header>
 
-<div id="map"></div>
+    <!-- Main Container -->
+    <main class="main-container">
+        <!-- Sidebar -->
+        <aside class="sidebar">
+            <!-- Data Layer Controls -->
+            <section class="sidebar-section">
+                <h2 class="section-title">
+                    <span class="section-icon">🗂️</span>
+                    Data Layers
+                </h2>
+                <div class="layer-controls" id="layer-controls">
+                    <div class="layer-item active" data-layer="heat">
+                        <div class="layer-info">
+                            <div class="layer-name">Land Surface Temperature</div>
+                            <div class="layer-desc">NASA MODIS LST data (°C)</div>
+                        </div>
+                        <div class="layer-toggle active" data-layer="heat"></div>
+                    </div>
+                    <div class="layer-item" data-layer="population">
+                        <div class="layer-info">
+                            <div class="layer-name">Population Density</div>
+                            <div class="layer-desc">SEDAC GPW (people/km²)</div>
+                        </div>
+                        <div class="layer-toggle" data-layer="population"></div>
+                    </div>
+                    <div class="layer-item" data-layer="vegetation">
+                        <div class="layer-info">
+                            <div class="layer-name">Vegetation Index</div>
+                            <div class="layer-desc">MODIS NDVI (0-1 scale)</div>
+                        </div>
+                        <div class="layer-toggle" data-layer="vegetation"></div>
+                    </div>
+                </div>
+                
+                <!-- Legend -->
+                <div class="legend" id="legend">
+                    <div class="legend-title">Temperature (°C)</div>
+                    <div class="legend-items">
+                        <div class="legend-item">
+                            <div class="legend-color" style="background: #d73027"></div>
+                            <span>50+ (Extreme)</span>
+                        </div>
+                        <div class="legend-item">
+                            <div class="legend-color" style="background: #fc8d59"></div>
+                            <span>45-50 (Very Hot)</span>
+                        </div>
+                        <div class="legend-item">
+                            <div class="legend-color" style="background: #fee08b"></div>
+                            <span>40-45 (Hot)</span>
+                        </div>
+                        <div class="legend-item">
+                            <div class="legend-color" style="background: #e6f598"></div>
+                            <span>35-40 (Warm)</span>
+                        </div>
+                        <div class="legend-item">
+                            <div class="legend-color" style="background: #91bfdb"></div>
+                            <span>&lt;35 (Cool)</span>
+                        </div>
+                    </div>
+                </div>
+            </section>
 
-<div class="info-panel">
-    <h3>Analysis Results</h3>
-    <p>Draw a polygon on the map to analyze an area and simulate a new greenspace.</p>
-    <div id="results"></div>
-    <div class="loader" id="loader"></div>
-</div>
+            <!-- Intervention Controls -->
+            <section class="sidebar-section">
+                <h2 class="section-title">
+                    <span class="section-icon">🌱</span>
+                    Green Interventions
+                </h2>
+                
+                <div class="control-group" style="margin-bottom: 1rem;">
+                    <label class="control-label">Intervention Type</label>
+                    <div class="select-wrapper">
+                        <select class="select" id="intervention-type">
+                            <option value="park">🏞️ Urban Park</option>
+                            <option value="urban_forest">🌲 Urban Forest</option>
+                            <option value="green_roof">🏠 Green Roof Initiative</option>
+                            <option value="cool_pavement">🛣️ Cool Pavement</option>
+                            <option value="water_feature">💧 Water Feature</option>
+                            <option value="green_corridor">🌿 Green Corridor</option>
+                        </select>
+                    </div>
+                </div>
+                
+                <div class="controls-grid">
+                    <button class="btn btn-primary" id="start-drawing">
+                        ✏️ Draw Area
+                    </button>
+                    <button class="btn btn-secondary" id="clear-drawing">
+                        🗑️ Clear
+                    </button>
+                </div>
+                
+                <button class="btn btn-success btn-full" id="simulate-btn" disabled>
+                    🧪 Run Simulation
+                </button>
+                
+                <div id="drawing-status" class="status-message status-info" style="display: none;">
+                    Click on the map to start drawing your intervention area
+                </div>
+            </section>
 
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet.draw/1.0.4/leaflet.draw.js"></script>
+            <!-- Analysis Tools -->
+            <section class="sidebar-section">
+                <h2 class="section-title">
+                    <span class="section-icon">📊</span>
+                    Analysis Tools
+                </h2>
+                
+                <div class="controls-grid">
+                    <button class="btn btn-secondary" id="find-hotspots">
+                        🔥 Find Hotspots
+                    </button>
+                    <button class="btn btn-secondary" id="compare-scenarios">
+                        📈 Compare
+                    </button>
+                    <button class="btn btn-secondary" id="export-data">
+                        💾 Export Data
+                    </button>
+                    <button class="btn btn-secondary" id="view-stats">
+                        📋 Statistics
+                    </button>
+                </div>
+            </section>
 
-<script>
-    // --- MAP INITIALIZATION ---
-    const map = L.map('map').setView([31.5204, 74.3587], 11); // Centered on Lahore
+            <!-- System Status -->
+            <section class="sidebar-section">
+                <h2 class="section-title">
+                    <span class="section-icon">⚡</span>
+                    System Status
+                </h2>
+                
+                <div class="status-message status-success" id="system-status">
+                    ✅ All systems operational
+                </div>
+                
+                <div style="font-size: 0.75rem; color: var(--text-muted); margin-top: 0.5rem;">
+                    <div>Last updated: <span id="last-updated">--</span></div>
+                    <div>Data source: <span id="data-source">NASA Enhanced</span></div>
+                </div>
+            </section>
+        </aside>
 
-    const osmLayer = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
-    }).addTo(map);
-
-    const resultsPanel = document.getElementById('results');
-    const loader = document.getElementById('loader');
-    
-    // --- LAYER FETCHING AND CONTROL ---
-    let geeLayers = {};
-    const baseMaps = { "OpenStreetMap": osmLayer };
-    const overlayMaps = {};
-
-    async function addGeeLayer(layerName, displayName) {
-        try {
-            const response = await fetch(`/api/map-layers/${layerName}`);
-            const data = await response.json();
-            if (data.tile_url) {
-                geeLayers[layerName] = L.tileLayer(data.tile_url, { attribution: 'Google Earth Engine | NASA' });
-                overlayMaps[displayName] = geeLayers[layerName];
-                if (Object.keys(overlayMaps).length === 1) {
-                    geeLayers[layerName].addTo(map);
-                }
-                if (Object.keys(overlayMaps).length === 2) {
-                    L.control.layers(baseMaps, overlayMaps).addTo(map);
-                }
-            } else {
-                console.error(`Error fetching ${layerName}:`, data.error);
-            }
-        } catch (error) {
-            console.error(`Failed to fetch layer ${layerName}:`, error);
-        }
-    }
-    
-    addGeeLayer('lst', 'Land Surface Temp (°C)');
-    addGeeLayer('ndvi', 'Vegetation (NDVI)');
-
-    // --- DRAWING CONTROLS AND SIMULATION ---
-    const drawnItems = new L.FeatureGroup().addTo(map);
-    const drawControl = new L.Control.Draw({
-        edit: { featureGroup: drawnItems },
-        draw: {
-            polyline: false,
-            marker: false,
-            circle: false,
-            circlemarker: false,
-            rectangle: true,
-            polygon: true
-        }
-    });
-    map.addControl(drawControl);
-
-    map.on(L.Draw.Event.CREATED, async function (event) {
-        const layer = event.layer;
-        drawnItems.clearLayers();
-        drawnItems.addLayer(layer);
-
-        const geojson = layer.toGeoJSON();
-        resultsPanel.innerHTML = '<p>Analyzing area...</p>';
-        loader.style.display = 'block';
-
-        try {
-            const response = await fetch('/api/analyze-polygon', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(geojson)
-            });
-            const analysis = await response.json();
+        <!-- Map Container -->
+        <div class="map-container">
+            <div id="map"></div>
             
-            resultsPanel.innerHTML = `
-                <p><strong>Current Average Temp:</strong> ${analysis.avg_temp_celsius} °C</p>
-                <p><strong>Current Vegetation Index:</strong> ${analysis.avg_ndvi}</p>
-                <hr>
-                <p><strong><u>Simulation Result:</u></strong></p>
-                <p><strong>Potential Temp. Reduction:</strong> ${analysis.simulated_temp_reduction_celsius} °C</p>
-                <p><em>${analysis.proposed_action}</em></p>
-            `;
+            <!-- Map Controls -->
+            <div class="map-controls">
+                <button class="map-control-btn" id="reset-view" title="Reset View">
+                    🏠
+                </button>
+                <button class="map-control-btn" id="fullscreen" title="Fullscreen">
+                    ⛶
+                </button>
+                <button class="map-control-btn" id="layers-panel" title="Layer Settings">
+                    ⚙️
+                </button>
+            </div>
+            
+            <!-- Drawing Indicator -->
+            <div class="drawing-indicator" id="drawing-indicator">
+                Drawing Mode Active - Click to place points
+            </div>
+        </div>
+    </main>
 
-        } catch (error) {
-            resultsPanel.innerHTML = '<p style="color:red;">Analysis failed. Please try again.</p>';
-            console.error('Analysis error:', error);
-        } finally {
-            loader.style.display = 'none';
+    <!-- Simulation Results Modal -->
+    <div class="modal-overlay" id="results-modal">
+        <div class="modal">
+            <div class="modal-header">
+                <h3 class="modal-title">🎯 Simulation Results</h3>
+                <button class="modal-close" id="close-modal">&times;</button>
+            </div>
+            <div class="modal-content">
+                <div class="results-grid" id="results-grid">
+                    <!-- Results will be populated here -->
+                </div>
+                
+                <div class="benefits-section">
+                    <h4 class="benefits-title">Environmental & Health Benefits</h4>
+                    <div id="benefits-list">
+                        <!-- Benefits will be populated here -->
+                    </div>
+                </div>
+                
+                <div style="margin-top: 1.5rem; padding-top: 1.5rem; border-top: 1px solid var(--border-color);">
+                    <button class="btn btn-primary btn-full" id="apply-simulation">
+                        Apply Changes to Map
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- JavaScript Libraries -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+            integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="
+            crossorigin=""></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet.draw/1.0.4/leaflet.draw.js"></script>
+    
+    <!-- Enhanced Application JavaScript -->
+    <script>
+        // Enhanced Urban Heat Island Simulator
+        class UrbanHeatSimulator {
+            constructor() {
+                this.map = null;
+                this.layers = {
+                    heat: null,
+                    population: null,
+                    vegetation: null,
+                    interventions: L.layerGroup()
+                };
+                this.drawControl = null;
+                this.currentDrawing = null;
+                this.isDrawing = false;
+                this.originalHeatData = null;
+                this.simulationResults = null;
+                
+                this.init();
+            }
+            
+            async init() {
+                this.initMap();
+                this.initControls();
+                await this.loadInitialData();
+                this.updateSystemStatus();
+            }
+            
+            initMap() {
+                // Initialize map centered on Lahore
+                this.map = L.map('map', {
+                    center: [31.5204, 74.3587],
+                    zoom: 12,
+                    zoomControl: false,
+                    attributionControl: true
+                });
+                
+                // Add base layer
+                L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                    attribution: '© OpenStreetMap contributors'
+                }).addTo(this.map);
+                
+                // Add zoom control to bottom right
+                L.control.zoom({ position: 'bottomright' }).addTo(this.map);
+                
+                // Add scale control
+                L.control.scale({ position: 'bottomleft' }).addTo(this.map);
+                
+                // Add intervention layer
+                this.layers.interventions.addTo(this.map);
+                
+                // Initialize drawing tools
+                this.initDrawingTools();
+            }
+            
+            initDrawingTools() {
+                // Create drawing control
+                this.drawControl = new L.Control.Draw({
+                    draw: {
+                        polygon: {
+                            allowIntersection: false,
+                            shapeOptions: {
+                                color: '#2563eb',
+                                fillOpacity: 0.3
+                            }
+                        },
+                        rectangle: false,
+                        circle: false,
+                        marker: false,
+                        polyline: false,
+                        circlemarker: false
+                    },
+                    edit: false
+                });
+                
+                // Handle drawing events
+                this.map.on(L.Draw.Event.CREATED, (e) => {
+                    this.handleDrawingComplete(e);
+                });
+                
+                this.map.on(L.Draw.Event.DRAWSTART, () => {
+                    this.isDrawing = true;
+                    document.getElementById('drawing-indicator').classList.add('active');
+                });
+                
+                this.map.on(L.Draw.Event.DRAWSTOP, () => {
+                    this.isDrawing = false;
+                    document.getElementById('drawing-indicator').classList.remove('active');
+                });
+            }
+            
+            initControls() {
+                // Layer toggle controls
+                document.querySelectorAll('.layer-toggle').forEach(toggle => {
+                    toggle.addEventListener('click', (e) => {
+                        this.toggleLayer(e.target.dataset.layer);
+                    });
+                });
+                
+                // Drawing controls
+                document.getElementById('start-drawing').addEventListener('click', () => {
+                    this.startDrawing();
+                });
+                
+                document.getElementById('clear-drawing').addEventListener('click', () => {
+                    this.clearDrawing();
+                });
+                
+                document.getElementById('simulate-btn').addEventListener('click', () => {
+                    this.runSimulation();
+                });
+                
+                // Analysis tools
+                document.getElementById('find-hotspots').addEventListener('click', () => {
+                    this.findHotspots();
+                });
+                
+                document.getElementById('compare-scenarios').addEventListener('click', () => {
+                    this.compareScenarios();
+                });
+                
+                document.getElementById('export-data').addEventListener('click', () => {
+                    this.exportData();
+                });
+                
+                document.getElementById('view-stats').addEventListener('click', () => {
+                    this.viewStatistics();
+                });
+                
+                // Map controls
+                document.getElementById('reset-view').addEventListener('click', () => {
+                    this.map.setView([31.5204, 74.3587], 12);
+                });
+                
+                document.getElementById('fullscreen').addEventListener('click', () => {
+                    this.toggleFullscreen();
+                });
+                
+                // Modal controls
+                document.getElementById('close-modal').addEventListener('click', () => {
+                    this.closeModal();
+                });
+                
+                document.getElementById('apply-simulation').addEventListener('click', () => {
+                    this.applySimulation();
+                });
+                
+                // Intervention type change
+                document.getElementById('intervention-type').addEventListener('change', () => {
+                    this.updateInterventionInfo();
+                });
+            }
+            
+            async loadInitialData() {
+                try {
+                    this.showLoading('Loading city data...');
+                    
+                    // Load city data
+                    const cityResponse = await fetch('/api/city-data');
+                    const cityData = await cityResponse.json();
+                    
+                    // Update header stats
+                    document.getElementById('current-temp').textContent = `${cityData.current_avg_temp}°C`;
+                    document.getElementById('population-count').textContent = this.formatNumber(cityData.population);
+                    
+                    // Load heat map data (default layer)
+                    await this.loadHeatMapData();
+                    
+                    this.hideLoading();
+                    
+                } catch (error) {
+                    console.error('Error loading initial data:', error);
+                    this.showError('Failed to load initial data');
+                }
+            }
+            
+            async loadHeatMapData() {
+                try {
+                    const response = await fetch('/api/heat-map');
+                    const data = await response.json();
+                    
+                    this.originalHeatData = data.data;
+                    document.getElementById('data-points').textContent = this.formatNumber(data.total_points);
+                    
+                    this.displayHeatMap(data.data);
+                    
+                } catch (error) {
+                    console.error('Error loading heat map data:', error);
+                    this.showError('Failed to load temperature data');
+                }
+            }
+            
+            async loadPopulationData() {
+                try {
+                    const response = await fetch('/api/population');
+                    const data = await response.json();
+                    
+                    this.displayPopulationMap(data.data);
+                    
+                } catch (error) {
+                    console.error('Error loading population data:', error);
+                    this.showError('Failed to load population data');
+                }
+            }
+            
+            async loadVegetationData() {
+                try {
+                    const response = await fetch('/api/vegetation');
+                    const data = await response.json();
+                    
+                    this.displayVegetationMap(data.data);
+                    
+                } catch (error) {
+                    console.error('Error loading vegetation data:', error);
+                    this.showError('Failed to load vegetation data');
+                }
+            }
+            
+            displayHeatMap(data) {
+                if (this.layers.heat) {
+                    this.map.removeLayer(this.layers.heat);
+                }
+                
+                const heatPoints = data.map(point => [
+                    point.lat,
+                    point.lon,
+                    Math.max(0, Math.min(1, point.intensity))
+                ]);
+                
+                // Create heat layer with enhanced options
+                this.layers.heat = L.heatLayer(heatPoints, {
+                    radius: 25,
+                    blur: 15,
+                    maxZoom: 17,
+                    gradient: {
+                        0.0: '#313695',
+                        0.1: '#4575b4',
+                        0.3: '#74add1',
+                        0.5: '#abd9e9',
+                        0.7: '#fee08b',
+                        0.9: '#fd8d3c',
+                        1.0: '#d73027'
+                    }
+                });
+                
+                // Add to map if heat layer is active
+                if (document.querySelector('[data-layer="heat"]').classList.contains('active')) {
+                    this.layers.heat.addTo(this.map);
+                }
+                
+                this.updateLegend('heat');
+            }
+            
+            displayPopulationMap(data) {
+                if (this.layers.population) {
+                    this.map.removeLayer(this.layers.population);
+                }
+                
+                const popPoints = data.map(point => [
+                    point.lat,
+                    point.lon,
+                    Math.max(0, Math.min(1, point.density / 15000)) // Normalize to 0-1
+                ]);
+                
+                this.layers.population = L.heatLayer(popPoints, {
+                    radius: 20,
+                    blur: 10,
+                    maxZoom: 17,
+                    gradient: {
+                        0.0: '#f7fcf0',
+                        0.2: '#e0f3db',
+                        0.4: '#ccebc5',
+                        0.6: '#a8ddb5',
+                        0.8: '#7bccc4',
+                        1.0: '#2b8cbe'
+                    }
+                });
+                
+                if (document.querySelector('[data-layer="population"]').classList.contains('active')) {
+                    this.layers.population.addTo(this.map);
+                }
+            }
+            
+            displayVegetationMap(data) {
+                if (this.layers.vegetation) {
+                    this.map.removeLayer(this.layers.vegetation);
+                }
+                
+                const vegPoints = data.map(point => [
+                    point.lat,
+                    point.lon,
+                    Math.max(0, Math.min(1, (point.ndvi + 1) / 2)) // Normalize NDVI (-1,1) to (0,1)
+                ]);
+                
+                this.layers.vegetation = L.heatLayer(vegPoints, {
+                    radius: 15,
+                    blur: 8,
+                    maxZoom: 17,
+                    gradient: {
+                        0.0: '#8c510a',
+                        0.2: '#d8b365',
+                        0.4: '#f6e8c3',
+                        0.6: '#c7eae5',
+                        0.8: '#5ab4ac',
+                        1.0: '#01665e'
+                    }
+                });
+                
+                if (document.querySelector('[data-layer="vegetation"]').classList.contains('active')) {
+                    this.layers.vegetation.addTo(this.map);
+                }
+            }
+            
+            toggleLayer(layerName) {
+                const layerItem = document.querySelector(`[data-layer="${layerName}"]`);
+                const layerToggle = layerItem.querySelector('.layer-toggle');
+                const isActive = layerItem.classList.contains('active');
+                
+                if (isActive) {
+                    // Deactivate layer
+                    layerItem.classList.remove('active');
+                    layerToggle.classList.remove('active');
+                    
+                    if (this.layers[layerName]) {
+                        this.map.removeLayer(this.layers[layerName]);
+                    }
+                } else {
+                    // Activate layer
+                    layerItem.classList.add('active');
+                    layerToggle.classList.add('active');
+                    
+                    // Load and display layer data
+                    if (layerName === 'heat' && this.layers.heat) {
+                        this.layers.heat.addTo(this.map);
+                        this.updateLegend('heat');
+                    } else if (layerName === 'population') {
+                        if (!this.layers.population) {
+                            this.loadPopulationData();
+                        } else {
+                            this.layers.population.addTo(this.map);
+                        }
+                        this.updateLegend('population');
+                    } else if (layerName === 'vegetation') {
+                        if (!this.layers.vegetation) {
+                            this.loadVegetationData();
+                        } else {
+                            this.layers.vegetation.addTo(this.map);
+                        }
+                        this.updateLegend('vegetation');
+                    }
+                }
+            }
+            
+            updateLegend(layerType) {
+                const legend = document.getElementById('legend');
+                const legendTitle = legend.querySelector('.legend-title');
+                const legendItems = legend.querySelector('.legend-items');
+                
+                const legends = {
+                    heat: {
+                        title: 'Temperature (°C)',
+                        items: [
+                            { color: '#d73027', label: '50+ (Extreme)' },
+                            { color: '#fc8d59', label: '45-50 (Very Hot)' },
+                            { color: '#fee08b', label: '40-45 (Hot)' },
+                            { color: '#e6f598', label: '35-40 (Warm)' },
+                            { color: '#91bfdb', label: '<35 (Cool)' }
+                        ]
+                    },
+                    population: {
+                        title: 'Population Density (people/km²)',
+                        items: [
+                            { color: '#2b8cbe', label: '15000+ (Very High)' },
+                            { color: '#7bccc4', label: '10000-15000 (High)' },
+                            { color: '#a8ddb5', label: '5000-10000 (Medium)' },
+                            { color: '#ccebc5', label: '1000-5000 (Low)' },
+                            { color: '#f7fcf0', label: '<1000 (Very Low)' }
+                        ]
+                    },
+                    vegetation: {
+                        title: 'Vegetation Index (NDVI)',
+                        items: [
+                            { color: '#01665e', label: '0.6+ (Dense Vegetation)' },
+                            { color: '#5ab4ac', label: '0.4-0.6 (Moderate)' },
+                            { color: '#c7eae5', label: '0.2-0.4 (Sparse)' },
+                            { color: '#f6e8c3', label: '0.0-0.2 (Minimal)' },
+                            { color: '#8c510a', label: '<0.0 (No Vegetation)' }
+                        ]
+                    }
+                };
+                
+                const currentLegend = legends[layerType] || legends.heat;
+                legendTitle.textContent = currentLegend.title;
+                
+                legendItems.innerHTML = currentLegend.items.map(item => `
+                    <div class="legend-item">
+                        <div class="legend-color" style="background: ${item.color}"></div>
+                        <span>${item.label}</span>
+                    </div>
+                `).join('');
+            }
+            
+            startDrawing() {
+                this.clearDrawing();
+                this.map.addControl(this.drawControl);
+                
+                // Enable drawing mode
+                const drawingBtn = document.getElementById('start-drawing');
+                drawingBtn.textContent = '⏹️ Stop Drawing';
+                drawingBtn.classList.add('btn-warning');
+                drawingBtn.classList.remove('btn-primary');
+                
+                document.getElementById('drawing-status').style.display = 'block';
+                
+                // Start polygon drawing
+                const drawHandler = new L.Draw.Polygon(this.map);
+                drawHandler.enable();
+                
+                // Update button to stop drawing
+                drawingBtn.onclick = () => {
+                    drawHandler.disable();
+                    this.stopDrawing();
+                };
+            }
+            
+            stopDrawing() {
+                if (this.drawControl && this.map.hasLayer(this.drawControl)) {
+                    this.map.removeControl(this.drawControl);
+                }
+                
+                const drawingBtn = document.getElementById('start-drawing');
+                drawingBtn.textContent = '✏️ Draw Area';
+                drawingBtn.classList.remove('btn-warning');
+                drawingBtn.classList.add('btn-primary');
+                drawingBtn.onclick = () => this.startDrawing();
+                
+                document.getElementById('drawing-status').style.display = 'none';
+                document.getElementById('drawing-indicator').classList.remove('active');
+            }
+            
+            handleDrawingComplete(e) {
+                const layer = e.layer;
+                
+                // Clear previous drawing
+                this.layers.interventions.clearLayers();
+                
+                // Add new drawing
+                this.currentDrawing = layer;
+                this.layers.interventions.addLayer(layer);
+                
+                // Style the intervention area
+                layer.setStyle({
+                    color: '#16a34a',
+                    fillColor: '#16a34a',
+                    fillOpacity: 0.3,
+                    weight: 2
+                });
+                
+                // Add popup with area info
+                const area = this.calculateArea(layer.getLatLngs()[0]);
+                layer.bindPopup(`
+                    <div style="text-align: center;">
+                        <strong>Intervention Area</strong><br>
+                        ${area.toFixed(3)} km²
+                    </div>
+                `);
+                
+                // Enable simulation button
+                document.getElementById('simulate-btn').disabled = false;
+                
+                this.stopDrawing();
+                this.showSuccess('Area drawn successfully! Ready to simulate.');
+            }
+            
+            clearDrawing() {
+                this.layers.interventions.clearLayers();
+                this.currentDrawing = null;
+                document.getElementById('simulate-btn').disabled = true;
+                this.stopDrawing();
+            }
+            
+            calculateArea(latlngs) {
+                // Convert LatLng array to coordinate pairs for area calculation
+                const coordinates = latlngs.map(latlng => [latlng.lat, latlng.lng]);
+                
+                // Simple area calculation (Shoelace formula)
+                let area = 0;
+                const n = coordinates.length;
+                
+                for (let i = 0; i < n; i++) {
+                    const j = (i + 1) % n;
+                    area += coordinates[i][0] * coordinates[j][1];
+                    area -= coordinates[j][0] * coordinates[i][1];
+                }
+                
+                area = Math.abs(area) / 2.0;
+                
+                // Convert to km² (rough approximation)
+                return area * 111 * 111 / 1000000;
+            }
+            
+            async runSimulation() {
+                if (!this.currentDrawing) {
+                    this.showError('Please draw an intervention area first');
+                    return;
+                }
+                
+                try {
+                    this.showLoading('Running simulation...');
+                    
+                    const coordinates = this.currentDrawing.getLatLngs()[0].map(latlng => 
+                        [latlng.lat, latlng.lng]
+                    );
+                    
+                    const interventionType = document.getElementById('intervention-type').value;
+                    
+                    const response = await fetch('/api/simulate', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json'
+                        },
+                        body: JSON.stringify({
+                            type: interventionType,
+                            coordinates: coordinates,
+                            original_heat_data: this.originalHeatData
+                        })
+                    });
+                    
+                    if (!response.ok) {
+                        throw new Error('Simulation failed');
+                    }
+                    
+                    const results = await response.json();
+                    this.simulationResults = results;
+                    
+                    this.hideLoading();
+                    this.showSimulationResults(results);
+                    
+                } catch (error) {
+                    console.error('Simulation error:', error);
+                    this.hideLoading();
+                    this.showError('Simulation failed. Please try again.');
+                }
+            }
+            
+            showSimulationResults(results) {
+                const modal = document.getElementById('results-modal');
+                const resultsGrid = document.getElementById('results-grid');
+                const benefitsList = document.getElementById('benefits-list');
+                
+                // Populate results grid
+                resultsGrid.innerHTML = `
+                    <div class="result-card">
+                        <span class="result-value">${results.temp_reduction}°C</span>
+                        <div class="result-label">Temperature Reduction</div>
+                        <div class="result-description">Direct cooling effect within intervention area</div>
+                    </div>
+                    <div class="result-card">
+                        <span class="result-value">${results.area_km2}</span>
+                        <div class="result-label">Area (km²)</div>
+                        <div class="result-description">Total intervention area covered</div>
+                    </div>
+                    <div class="result-card">
+                        <span class="result-value">${results.effective_radius_km}</span>
+                        <div class="result-label">Effective Radius (km)</div>
+                        <div class="result-description">Cooling influence extends to surrounding areas</div>
+                    </div>
+                    <div class="result-card">
+                        <span class="result-value">${results.coverage_percentage}%</span>
+                        <div class="result-label">Area Coverage</div>
+                        <div class="result-description">Percentage of map area affected</div>
+                    </div>
+                `;
+                
+                // Populate benefits
+                benefitsList.innerHTML = `
+                    <div class="benefit-item">
+                        <span class="benefit-label">Lives Saved Annually</span>
+                        <span class="benefit-value">${results.lives_saved_annually}</span>
+                    </div>
+                    <div class="benefit-item">
+                        <span class="benefit-label">Energy Saved (kWh/year)</span>
+                        <span class="benefit-value">${this.formatNumber(results.energy_saved_kwh_annually)}</span>
+                    </div>
+                    <div class="benefit-item">
+                        <span class="benefit-label">CO₂ Reduced (tons/year)</span>
+                        <span class="benefit-value">${results.co2_reduced_tons_annually}</span>
+                    </div>
+                    <div class="benefit-item">
+                        <span class="benefit-label">People Affected</span>
+                        <span class="benefit-value">${this.formatNumber(results.affected_population)}</span>
+                    </div>
+                    <div class="benefit-item">
+                        <span class="benefit-label">Annual Savings (USD)</span>
+                        <span class="benefit-value">$${this.formatNumber(results.total_annual_savings_usd)}</span>
+                    </div>
+                    <div class="benefit-item">
+                        <span class="benefit-label">ROI Period</span>
+                        <span class="benefit-value">${results.roi_years} years</span>
+                    </div>
+                `;
+                
+                modal.classList.add('active');
+            }
+            
+            closeModal() {
+                document.getElementById('results-modal').classList.remove('active');
+            }
+            
+            applySimulation() {
+                if (this.simulationResults && this.simulationResults.updated_heat_data) {
+                    this.displayHeatMap(this.simulationResults.updated_heat_data);
+                    this.closeModal();
+                    this.showSuccess('Simulation results applied to map');
+                }
+            }
+            
+            async findHotspots() {
+                try {
+                    this.showLoading('Analyzing priority areas...');
+                    
+                    const response = await fetch('/api/hotspots', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json'
+                        },
+                        body: JSON.stringify({
+                            bounds: null // Use default bounds
+                        })
+                    });
+                    
+                    const data = await response.json();
+                    
+                    // Clear existing hotspot markers
+                    this.layers.interventions.clearLayers();
+                    
+                    // Add hotspot markers
+                    data.hotspots.forEach((hotspot, index) => {
+                        const marker = L.circleMarker([hotspot.lat, hotspot.lon], {
+                            radius: 8,
+                            fillColor: '#dc2626',
+                            color: '#ffffff',
+                            weight: 2,
+                            opacity: 1,
+                            fillOpacity: 0.8
+                        });
+                        
+                        marker.bindPopup(`
+                            <div style="min-width: 200px;">
+                                <h4>Priority Area #${index + 1}</h4>
+                                <p><strong>Priority Score:</strong> ${hotspot.priority_score}</p>
+                                <p><strong>Temperature:</strong> ${hotspot.temperature.toFixed(1)}°C</p>
+                                <p><strong>Population Density:</strong> ${this.formatNumber(hotspot.population_density)}/km²</p>
+                                <p><strong>NDVI:</strong> ${hotspot.ndvi.toFixed(2)}</p>
+                                <p><strong>Recommended:</strong> ${hotspot.recommended_intervention.replace('_', ' ')}</p>
+                            </div>
+                        `);
+                        
+                        this.layers.interventions.addLayer(marker);
+                    });
+                    
+                    this.hideLoading();
+                    this.showSuccess(`Found ${data.hotspots.length} priority areas for intervention`);
+                    
+                } catch (error) {
+                    console.error('Error finding hotspots:', error);
+                    this.hideLoading();
+                    this.showError('Failed to analyze priority areas');
+                }
+            }
+            
+            compareScenarios() {
+                this.showInfo('Scenario comparison feature coming soon');
+            }
+            
+            exportData() {
+                if (!this.originalHeatData) {
+                    this.showError('No data available to export');
+                    return;
+                }
+                
+                try {
+                    const data = {
+                        timestamp: new Date().toISOString(),
+                        city: 'Lahore, Pakistan',
+                        data_points: this.originalHeatData.length,
+                        heat_data: this.originalHeatData,
+                        simulation_results: this.simulationResults
+                    };
+                    
+                    const blob = new Blob([JSON.stringify(data, null, 2)], {
+                        type: 'application/json'
+                    });
+                    
+                    const url = URL.createObjectURL(blob);
+                    const a = document.createElement('a');
+                    a.href = url;
+                    a.download = `urban_heat_data_${Date.now()}.json`;
+                    document.body.appendChild(a);
+                    a.click();
+                    document.body.removeChild(a);
+                    URL.revokeObjectURL(url);
+                    
+                    this.showSuccess('Data exported successfully');
+                } catch (error) {
+                    console.error('Export error:', error);
+                    this.showError('Failed to export data');
+                }
+            }
+            
+            async viewStatistics() {
+                try {
+                    const response = await fetch('/api/cache-stats');
+                    const stats = await response.json();
+                    
+                    alert(`System Statistics:
+                    
+• Cached Data Items: ${stats.total_cached_items}
+• Successful API Requests: ${stats.successful_api_requests}
+• Failed API Requests: ${stats.failed_api_requests}
+• Cache Hit Rate: ${stats.cache_hit_rate}%
+                    
+Data Sources:
+• LST: NASA MODIS/POWER
+• Population: SEDAC GPW v4.11
+• NDVI: MODIS NDVI`);
+                    
+                } catch (error) {
+                    console.error('Error fetching statistics:', error);
+                    this.showError('Failed to load statistics');
+                }
+            }
+            
+            updateInterventionInfo() {
+                // This could fetch intervention type details and update UI
+                const type = document.getElementById('intervention-type').value;
+                console.log(`Selected intervention type: ${type}`);
+            }
+            
+            toggleFullscreen() {
+                const elem = document.documentElement;
+                if (!document.fullscreenElement) {
+                    elem.requestFullscreen();
+                } else {
+                    document.exitFullscreen();
+                }
+            }
+            
+            updateSystemStatus() {
+                const now = new Date();
+                document.getElementById('last-updated').textContent = now.toLocaleTimeString();
+                
+                // Update every 30 seconds
+                setTimeout(() => this.updateSystemStatus(), 30000);
+            }
+            
+            // Utility methods
+            formatNumber(num) {
+                if (num >= 1000000) {
+                    return (num / 1000000).toFixed(1) + 'M';
+                } else if (num >= 1000) {
+                    return (num / 1000).toFixed(1) + 'K';
+                } else {
+                    return num.toString();
+                }
+            }
+            
+            showLoading(message) {
+                const status = document.getElementById('system-status');
+                status.className = 'status-message loading';
+                status.innerHTML = `<div class="spinner"></div> ${message}`;
+            }
+            
+            hideLoading() {
+                const status = document.getElementById('system-status');
+                status.className = 'status-message status-success';
+                status.innerHTML = '✅ All systems operational';
+            }
+            
+            showSuccess(message) {
+                const status = document.getElementById('system-status');
+                status.className = 'status-message status-success';
+                status.innerHTML = `✅ ${message}`;
+                
+                setTimeout(() => this.hideLoading(), 3000);
+            }
+            
+            showError(message) {
+                const status = document.getElementById('system-status');
+                status.className = 'status-message status-error';
+                status.innerHTML = `❌ ${message}`;
+                
+                setTimeout(() => this.hideLoading(), 5000);
+            }
+            
+            showWarning(message) {
+                const status = document.getElementById('system-status');
+                status.className = 'status-message status-warning';
+                status.innerHTML = `⚠️ ${message}`;
+                
+                setTimeout(() => this.hideLoading(), 4000);
+            }
+            
+            showInfo(message) {
+                const status = document.getElementById('system-status');
+                status.className = 'status-message status-info';
+                status.innerHTML = `ℹ️ ${message}`;
+                
+                setTimeout(() => this.hideLoading(), 4000);
+            }
         }
-    });
-</script>
-
+        
+        // Initialize the application when page loads
+        document.addEventListener('DOMContentLoaded', () => {
+            window.urbanHeatSimulator = new UrbanHeatSimulator();
+        });
+        
+        // Add heat layer library if not already loaded
+        if (!L.HeatLayer) {
+            const script = document.createElement('script');
+            script.src = 'https://cdn.jsdelivr.net/npm/leaflet.heat@0.2.0/dist/leaflet-heat.js';
+            document.head.appendChild(script);
+        }
+    </script>
 </body>
 </html>
