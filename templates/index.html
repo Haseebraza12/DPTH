@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Urban Heat & Greenspace Simulator</title>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin=""/>
+    
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet.draw/1.0.4/leaflet.draw.css" />
+    
+    <style>
+        body { font-family: sans-serif; margin: 0; padding: 0; }
+        #map { height: 100vh; }
+        .info-panel {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            z-index: 1000;
+            background: rgba(255, 255, 255, 0.85);
+            padding: 15px;
+            border-radius: 5px;
+            max-width: 300px;
+            box-shadow: 0 0 15px rgba(0,0,0,0.2);
+        }
+        .info-panel h3 { margin: 0 0 10px; }
+        .loader {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #3498db;
+            border-radius: 50%;
+            width: 20px;
+            height: 20px;
+            animation: spin 2s linear infinite;
+            display: none; /* Hidden by default */
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body>
+
+<div id="map"></div>
+
+<div class="info-panel">
+    <h3>Analysis Results</h3>
+    <p>Draw a polygon on the map to analyze an area and simulate a new greenspace.</p>
+    <div id="results"></div>
+    <div class="loader" id="loader"></div>
+</div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet.draw/1.0.4/leaflet.draw.js"></script>
+
+<script>
+    // --- MAP INITIALIZATION ---
+    const map = L.map('map').setView([31.5204, 74.3587], 11); // Centered on Lahore
+
+    const osmLayer = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+    }).addTo(map);
+
+    const resultsPanel = document.getElementById('results');
+    const loader = document.getElementById('loader');
+    
+    // --- LAYER FETCHING AND CONTROL ---
+    let geeLayers = {};
+    const baseMaps = { "OpenStreetMap": osmLayer };
+    const overlayMaps = {};
+
+    async function addGeeLayer(layerName, displayName) {
+        try {
+            const response = await fetch(`/api/map-layers/${layerName}`);
+            const data = await response.json();
+            if (data.tile_url) {
+                geeLayers[layerName] = L.tileLayer(data.tile_url, { attribution: 'Google Earth Engine | NASA' });
+                overlayMaps[displayName] = geeLayers[layerName];
+                if (Object.keys(overlayMaps).length === 1) {
+                    geeLayers[layerName].addTo(map);
+                }
+                if (Object.keys(overlayMaps).length === 2) {
+                    L.control.layers(baseMaps, overlayMaps).addTo(map);
+                }
+            } else {
+                console.error(`Error fetching ${layerName}:`, data.error);
+            }
+        } catch (error) {
+            console.error(`Failed to fetch layer ${layerName}:`, error);
+        }
+    }
+    
+    addGeeLayer('lst', 'Land Surface Temp (°C)');
+    addGeeLayer('ndvi', 'Vegetation (NDVI)');
+
+    // --- DRAWING CONTROLS AND SIMULATION ---
+    const drawnItems = new L.FeatureGroup().addTo(map);
+    const drawControl = new L.Control.Draw({
+        edit: { featureGroup: drawnItems },
+        draw: {
+            polyline: false,
+            marker: false,
+            circle: false,
+            circlemarker: false,
+            rectangle: true,
+            polygon: true
+        }
+    });
+    map.addControl(drawControl);
+
+    map.on(L.Draw.Event.CREATED, async function (event) {
+        const layer = event.layer;
+        drawnItems.clearLayers();
+        drawnItems.addLayer(layer);
+
+        const geojson = layer.toGeoJSON();
+        resultsPanel.innerHTML = '<p>Analyzing area...</p>';
+        loader.style.display = 'block';
+
+        try {
+            const response = await fetch('/api/analyze-polygon', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(geojson)
+            });
+            const analysis = await response.json();
+            
+            resultsPanel.innerHTML = `
+                <p><strong>Current Average Temp:</strong> ${analysis.avg_temp_celsius} °C</p>
+                <p><strong>Current Vegetation Index:</strong> ${analysis.avg_ndvi}</p>
+                <hr>
+                <p><strong><u>Simulation Result:</u></strong></p>
+                <p><strong>Potential Temp. Reduction:</strong> ${analysis.simulated_temp_reduction_celsius} °C</p>
+                <p><em>${analysis.proposed_action}</em></p>
+            `;
+
+        } catch (error) {
+            resultsPanel.innerHTML = '<p style="color:red;">Analysis failed. Please try again.</p>';
+            console.error('Analysis error:', error);
+        } finally {
+            loader.style.display = 'none';
+        }
+    });
+</script>
+
+</body>
+</html>
